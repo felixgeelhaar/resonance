@@ -39,6 +39,7 @@ pub enum TokenKind {
     Integer(u64),
     StepPattern(Vec<StepToken>),
     NotePattern(Vec<NoteToken>),
+    NumberList(Vec<f64>),
 
     // Delimiters
     LBrace,

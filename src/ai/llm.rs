@@ -19,6 +19,9 @@ Resonance DSL grammar:
   Curves: linear, exp, log, smoothstep
 - `track NAME { TYPE sections... }` — define a track
   Types: `kit: default` (drums), `bass`, `poly` (chords), `pluck`, `noise`
+  Code-generated acoustic-inspired instruments: `acoustic: felt_piano`, `acoustic: plucked_guitar`, `acoustic: upright_bass`, `acoustic: bowed_strings`, `acoustic: brush_kit`.
+  The brush kit uses kick, snare/brush, hat. Other acoustic instruments use note patterns.
+  Optional velocities: `vel [95 35 80 50]` (MIDI scale 0-127), or `vel [0.8 0.3 0.6 0.4]` (normalized).
 - `section NAME [N bars] { patterns... }` — section within a track
 - Drum patterns: `kick: [X . . . X . . .]` (X=loud, x=soft, .=silent, 16 steps)
   Voices: kick, snare, hat, clap, tom, rim

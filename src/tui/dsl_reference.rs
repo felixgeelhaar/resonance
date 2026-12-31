@@ -89,6 +89,9 @@ impl DslReference {
         lines.push(h("TRACKS"));
         lines.push(l("  track NAME { TYPE sections... }"));
         lines.push(l("  Types: kit: default, bass, poly, pluck, noise"));
+        lines.push(l("  acoustic: felt_piano | plucked_guitar | upright_bass"));
+        lines.push(l("  acoustic: bowed_strings | brush_kit"));
+        lines.push(l("  brush_kit voices: kick, snare/brush, hat"));
         lines.push(l(""));
 
         lines.push(h("DRUM PATTERNS"));
@@ -101,6 +104,7 @@ impl DslReference {
         lines.push(h("NOTE PATTERNS"));
         lines.push(l("  note: [C2 . . C2 . . Eb2 . F2 . . .]"));
         lines.push(l("  Notes: C D E F G A B (+ # or b for sharps/flats)"));
+        lines.push(l("  vel [95 35 80 50] MIDI 0-127; also 0.0-1.0"));
         lines.push(l("  Octaves: 0-8 (lower = deeper)"));
         lines.push(l(""));
 
@@ -133,6 +137,8 @@ impl DslReference {
         lines.push(l("    |> kick.pattern(\"X.x.X.x.\")"));
         lines.push(l("    |> snare.pattern(\"..X...X.\")"));
         lines.push(l("  Methods: .pattern(\"...\"), .at([1,3]), .every(N)"));
+        lines.push(l("  keys = acoustic(\"felt_piano\")"));
+        lines.push(l("    |> note.pattern(\"C4 . E4 G4\").vel([90,0,66,50])"));
         lines.push(l(""));
 
         lines.push(h("MINI-NOTATION"));

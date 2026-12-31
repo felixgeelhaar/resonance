@@ -1,5 +1,6 @@
 //! Instruments — sample-based drum kit, synthetic generators, and sample management.
 
+pub mod acoustic;
 pub mod bass_synth;
 pub mod drum_kit;
 pub mod envelope;
@@ -15,6 +16,7 @@ pub mod sample;
 pub mod synth;
 pub mod wavetable;
 
+pub use acoustic::AcousticInstrument;
 pub use bass_synth::BassSynth;
 pub use drum_kit::DrumKit;
 pub use fm_synth::FmSynth;

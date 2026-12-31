@@ -26,6 +26,8 @@ const KEYWORDS: &[&str] = &[
     "limiter",
     "enabled",
     "plugin",
+    "acoustic",
+    "vel",
     // Functional chain transforms
     "fast",
     "slow",
