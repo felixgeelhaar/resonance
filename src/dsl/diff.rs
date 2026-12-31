@@ -77,6 +77,13 @@ pub enum AstChange {
         old: MappingDef,
         new: MappingDef,
     },
+    PatternVelocitiesChanged {
+        track_name: String,
+        section_name: String,
+        target: String,
+        old_velocities: Option<Vec<f64>>,
+        new_velocities: Option<Vec<f64>>,
+    },
     PatternTransformsChanged {
         track_name: String,
         section_name: String,
@@ -297,6 +304,15 @@ fn diff_patterns(
                     target: new_pat.target.clone(),
                     old_steps: old_pat.steps.clone(),
                     new_steps: new_pat.steps.clone(),
+                });
+            }
+            if old_pat.velocities != new_pat.velocities {
+                changes.push(AstChange::PatternVelocitiesChanged {
+                    track_name: track_name.to_string(),
+                    section_name: section_name.to_string(),
+                    target: new_pat.target.clone(),
+                    old_velocities: old_pat.velocities.clone(),
+                    new_velocities: new_pat.velocities.clone(),
                 });
             }
             if old_pat.transforms != new_pat.transforms {
@@ -550,6 +566,30 @@ fn apply_change(program: &mut Program, change: &AstChange) -> Result<(), DiffErr
                 })?;
             *m = new.clone();
         }
+        AstChange::PatternVelocitiesChanged {
+            track_name,
+            section_name,
+            target,
+            new_velocities,
+            ..
+        } => {
+            let track = program
+                .tracks
+                .iter_mut()
+                .find(|t| t.name == *track_name)
+                .ok_or_else(|| DiffError(format!("track not found: {track_name}")))?;
+            let section = track
+                .sections
+                .iter_mut()
+                .find(|s| s.name == *section_name)
+                .ok_or_else(|| DiffError(format!("section not found: {section_name}")))?;
+            let pattern = section
+                .patterns
+                .iter_mut()
+                .find(|p| p.target == *target)
+                .ok_or_else(|| DiffError(format!("pattern not found: {target}")))?;
+            pattern.velocities = new_velocities.clone();
+        }
         AstChange::PatternTransformsChanged {
             track_name,
             section_name,
@@ -641,6 +681,12 @@ fn summary_for_change(change: &AstChange) -> String {
             target_param,
             ..
         } => format!("~ Mapping {macro_name} → {target_param}"),
+        AstChange::PatternVelocitiesChanged {
+            track_name,
+            section_name,
+            target,
+            ..
+        } => format!("~ Velocities on '{target}' in '{track_name}/{section_name}'"),
         AstChange::PatternTransformsChanged {
             track_name,
             section_name,

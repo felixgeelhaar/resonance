@@ -179,6 +179,11 @@ impl Parser {
                 let name = self.expect_ident()?;
                 Ok(InstrumentRef::Wavetable(name))
             }
+            TokenKind::Ident(s) if s == "acoustic" => {
+                self.advance();
+                self.expect(TokenKind::Colon)?;
+                self.parse_acoustic_voice()
+            }
             TokenKind::Ident(s) if s == "kit" => {
                 self.advance();
                 self.expect(TokenKind::Colon)?;
@@ -191,6 +196,20 @@ impl Parser {
                 t.col,
             )),
         }
+    }
+
+    fn parse_acoustic_voice(&mut self) -> Result<InstrumentRef, CompileError> {
+        let token = self.peek().clone();
+        let name = self.expect_string_literal()?;
+        AcousticVoice::from_name(&name)
+            .map(InstrumentRef::Acoustic)
+            .ok_or_else(|| {
+                CompileError::parse(
+                    format!("unknown acoustic instrument '{name}'"),
+                    token.line,
+                    token.col,
+                )
+            })
     }
 
     fn parse_section(&mut self) -> Result<SectionDef, CompileError> {
@@ -383,6 +402,15 @@ impl Parser {
                 self.advance();
                 Ok(result)
             }
+            TokenKind::NumberList(numbers) => {
+                // Preserve the existing numeric on/off pattern shorthand.
+                let result = numbers
+                    .iter()
+                    .map(|&v| if v == 0.0 { Step::Rest } else { Step::Hit })
+                    .collect();
+                self.advance();
+                Ok(result)
+            }
             TokenKind::NotePattern(notes) => {
                 let result: Vec<Step> = notes
                     .iter()
@@ -406,8 +434,7 @@ impl Parser {
         let t = self.peek();
         match &t.kind {
             TokenKind::StepPattern(steps) => {
-                // StepPattern from numeric arrays — rest=0, hit=non-zero
-                // We need to re-interpret the original bracket content
+                // Legacy symbolic velocity arrays (X/x/.).
                 let result: Vec<f64> = steps
                     .iter()
                     .map(|s| match s {
@@ -417,6 +444,11 @@ impl Parser {
                         StepToken::Stacked(_) => 0.85,
                     })
                     .collect();
+                self.advance();
+                Ok(result)
+            }
+            TokenKind::NumberList(numbers) => {
+                let result = normalize_velocities(numbers.clone(), t.line, t.col)?;
                 self.advance();
                 Ok(result)
             }
@@ -528,6 +560,13 @@ impl Parser {
                 self.expect(TokenKind::RParen)?;
                 Ok(InstrumentRef::Wavetable(name))
             }
+            TokenKind::Ident(s) if s == "acoustic" => {
+                self.advance();
+                self.expect(TokenKind::LParen)?;
+                let instrument = self.parse_acoustic_voice()?;
+                self.expect(TokenKind::RParen)?;
+                Ok(instrument)
+            }
             _ => Err(CompileError::parse(
                 format!("expected instrument, got {:?}", t.kind),
                 t.line,
@@ -552,6 +591,16 @@ impl Parser {
             "at" => {
                 // at([1, 3]) — beat positions
                 let positions = self.parse_number_list()?;
+                if positions
+                    .iter()
+                    .any(|v| !v.is_finite() || !(0.0..=4095.0).contains(v))
+                {
+                    return Err(CompileError::parse(
+                        "at() position must be finite and in 0..=4095",
+                        self.peek().line,
+                        self.peek().col,
+                    ));
+                }
                 positions_to_steps(&positions)
             }
             "every" => {
@@ -770,29 +819,25 @@ impl Parser {
 
     fn parse_velocity_arg(&mut self) -> Result<Vec<f64>, CompileError> {
         let t = self.peek();
-        match &t.kind {
-            TokenKind::Number(v) => {
-                let val = *v;
-                self.advance();
-                // Single velocity — applied to all steps
-                Ok(vec![val])
-            }
-            TokenKind::StepPattern(_) => self.parse_velocity_array(),
-            _ => self.parse_number_list(),
+        if matches!(t.kind, TokenKind::StepPattern(_) | TokenKind::NumberList(_)) {
+            return self.parse_velocity_array();
         }
+        let (line, col) = (t.line, t.col);
+        let numbers = self.parse_number_list()?;
+        normalize_velocities(numbers, line, col)
     }
 
     fn parse_number_list(&mut self) -> Result<Vec<f64>, CompileError> {
         let t = self.peek();
         match &t.kind {
-            TokenKind::StepPattern(_) => {
-                // This was a bracketed numeric array
-                self.parse_velocity_array()
+            TokenKind::NumberList(numbers) => {
+                let result = numbers.clone();
+                self.advance();
+                Ok(result)
             }
+            TokenKind::StepPattern(_) => self.parse_velocity_array(),
             _ => {
-                // Comma-separated numbers
-                let mut numbers = Vec::new();
-                numbers.push(self.expect_number()?);
+                let mut numbers = vec![self.expect_number()?];
                 while self.check(TokenKind::Comma) {
                     self.advance();
                     numbers.push(self.expect_number()?);
@@ -1044,6 +1089,31 @@ impl Parser {
             )),
         }
     }
+}
+
+/// A list uses either normalized 0..=1 values or MIDI 0..=127 values.
+/// Treat the whole list as MIDI when any value is greater than 1.
+fn normalize_velocities(
+    mut values: Vec<f64>,
+    line: usize,
+    col: usize,
+) -> Result<Vec<f64>, CompileError> {
+    if values
+        .iter()
+        .any(|v| !v.is_finite() || !(0.0..=127.0).contains(v))
+    {
+        return Err(CompileError::parse(
+            "velocity must be finite and in 0..=127",
+            line,
+            col,
+        ));
+    }
+    if values.iter().any(|&v| v > 1.0) {
+        for v in &mut values {
+            *v /= 127.0;
+        }
+    }
+    Ok(values)
 }
 
 fn positions_to_steps(positions: &[f64]) -> Vec<Step> {

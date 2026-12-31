@@ -44,6 +44,40 @@ pub enum InstrumentRef {
     Plugin(String),
     Fm,
     Wavetable(String),
+    Acoustic(AcousticVoice),
+}
+
+/// Native, code-generated acoustic-inspired instruments (no sample or model dependency).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AcousticVoice {
+    FeltPiano,
+    PluckedGuitar,
+    UprightBass,
+    BowedStrings,
+    BrushKit,
+}
+
+impl AcousticVoice {
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "felt_piano" => Some(Self::FeltPiano),
+            "plucked_guitar" => Some(Self::PluckedGuitar),
+            "upright_bass" => Some(Self::UprightBass),
+            "bowed_strings" => Some(Self::BowedStrings),
+            "brush_kit" => Some(Self::BrushKit),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::FeltPiano => "felt_piano",
+            Self::PluckedGuitar => "plucked_guitar",
+            Self::UprightBass => "upright_bass",
+            Self::BowedStrings => "bowed_strings",
+            Self::BrushKit => "brush_kit",
+        }
+    }
 }
 
 /// A section within a track.

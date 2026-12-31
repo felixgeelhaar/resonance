@@ -54,7 +54,10 @@ pub fn compile_program(program: &Program) -> Result<CompiledSong, CompileError> 
         let track_id = TrackId(idx as u32);
         track_defs.push((track_id, track.clone()));
 
-        let is_drum = matches!(track.instrument, InstrumentRef::Kit(_));
+        let is_drum = matches!(
+            track.instrument,
+            InstrumentRef::Kit(_) | InstrumentRef::Acoustic(AcousticVoice::BrushKit)
+        );
 
         for cycle in 0..num_cycles {
             let cycle_offset = Beat::from_bars(single_cycle_bars * cycle);
@@ -68,6 +71,19 @@ pub fn compile_program(program: &Program) -> Result<CompiledSong, CompileError> 
                     cycle_offset + section_offset,
                     cycle,
                 )?;
+                if track.instrument == InstrumentRef::Acoustic(AcousticVoice::BrushKit) {
+                    for event in &section_events {
+                        if !matches!(&event.trigger, crate::event::NoteOrSample::Sample(name)
+                            if matches!(name.as_str(), "kick" | "snare" | "brush" | "hat"))
+                        {
+                            return Err(CompileError::compile(
+                                "brush_kit supports kick, snare/brush and hat sample triggers",
+                                0,
+                                0,
+                            ));
+                        }
+                    }
+                }
                 events.extend(section_events);
 
                 // Collect compiled sections (deduplicate by name)

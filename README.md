@@ -48,7 +48,7 @@ track bass {
 - **Custom DSL** — declarative and functional chain syntax for drums, bass, synths, and patterns
 - **Mini-notation** — `[X.]*3` group repeat, `X!3` element repeat, `E(3,8)` Euclidean, `?` random, `<>` alternation, `^N` ratchet
 - **12 pattern transforms** — `.fast(2)`, `.slow(2)`, `.rev()`, `.rotate(N)`, `.degrade(p)`, `.every(N, transform)`, `.chop(N)`, `.stutter(N)`, `.gain(x)`, `.legato(x)`, and more
-- **8 built-in instruments** — drum kit, bass synth, poly pad, pluck/keys, noise generator, FM synth, wavetable synth
+- **Built-in instruments** — drum kit, bass synth, poly pad, pluck/keys, noise generator, FM synth, wavetable synth, and five code-generated acoustic-inspired voices
 - **Effects** — reverb, delay, drive, sidechain compression, master limiter
 - **Macro system** — map named macros to parameters with curves (linear, log, exp, smoothstep)
 - **Arrangement system** — `arrangement [intro x2, verse x4, chorus x2]` with quantized transitions
@@ -64,6 +64,24 @@ track bass {
 - **5 visual themes** — Default, Catppuccin, Gruvbox, Minimal, Strudel (or create your own in YAML)
 - **Deterministic** — same code + same seed = same output, always
 - **Real-time audio** — dedicated audio thread, lock-free ring buffer, no allocations on the hot path
+
+
+### Native acoustic-inspired instruments
+
+Use `acoustic: felt_piano`, `acoustic: plucked_guitar`, `acoustic: upright_bass`,
+`acoustic: bowed_strings`, or `acoustic: brush_kit` in a track. The equivalent
+functional chain is:
+
+```text
+keys = acoustic("felt_piano") |> note.pattern("D4 . F4 A4").vel([90,0,58,50])
+```
+
+These are synthesized, not recordings or AI-generated audio assets. See the
+[acoustic instrument guide](docs/acoustic-instruments.md) and render the original
+example with `resonance export examples/organic_session.dsl -o organic.wav`.
+The synthesis is an acoustic-inspired approximation, not a claim of studio
+instrument realism. Voices respond to pitch, duration and velocity. Numeric
+velocity arrays preserve dynamics (`0..1` normalized, or MIDI `0..127`).
 
 ## Quick Start
 

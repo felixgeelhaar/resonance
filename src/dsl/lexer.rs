@@ -410,6 +410,36 @@ impl Lexer {
             });
         }
 
+        // Recognize numeric lists before stacked patterns: the plus in an
+        // exponent (e.g. 1e+2) is not a stacked drum/note separator.
+        if parts.iter().any(|p| *p != ".") {
+            let numbers = trimmed
+                .split(|c: char| c.is_whitespace() || c == ',')
+                .filter(|p| !p.is_empty())
+                .map(|p| {
+                    if p == "." {
+                        Some(0.0)
+                    } else {
+                        p.parse::<f64>().ok()
+                    }
+                })
+                .collect::<Option<Vec<_>>>();
+            if let Some(numbers) = numbers {
+                if numbers.is_empty() || numbers.iter().any(|v| !v.is_finite()) {
+                    return Err(CompileError::lex(
+                        "expected finite numbers in bracket",
+                        line,
+                        col,
+                    ));
+                }
+                return Ok(Token {
+                    kind: TokenKind::NumberList(numbers),
+                    line,
+                    col,
+                });
+            }
+        }
+
         // Check for stacked patterns (contains '+')
         let has_stacked = parts.iter().any(|p| p.contains('+'));
 
@@ -417,7 +447,13 @@ impl Lexer {
         let all_steps = parts.iter().all(|p| {
             if p.contains('+') {
                 // All parts of a stacked step must be identifiers
-                p.split('+').all(|s| !s.is_empty())
+                p.split('+').all(|s| {
+                    s.chars()
+                        .next()
+                        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+                        && s.chars()
+                            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '#'))
+                })
             } else {
                 p.len() == 1 && matches!(p.chars().next(), Some('X' | 'x' | '.'))
             }
@@ -483,41 +519,11 @@ impl Lexer {
             });
         }
 
-        // Numeric array — parse as velocity values
-        let nums: Result<Vec<f64>, _> = parts
-            .iter()
-            .map(|p| {
-                if *p == "." {
-                    Ok(0.0)
-                } else {
-                    p.parse::<f64>().map_err(|_| {
-                        CompileError::lex(
-                            format!("expected number in bracket, got '{p}'"),
-                            line,
-                            col,
-                        )
-                    })
-                }
-            })
-            .collect();
-        let numbers = nums?;
-
-        let steps: Vec<StepToken> = numbers
-            .iter()
-            .map(|&v| {
-                if v == 0.0 {
-                    StepToken::Rest
-                } else {
-                    StepToken::Hit
-                }
-            })
-            .collect();
-
-        Ok(Token {
-            kind: TokenKind::StepPattern(steps),
+        Err(CompileError::lex(
+            format!("expected pattern or numeric list, got '{trimmed}'"),
             line,
             col,
-        })
+        ))
     }
 
     fn collect_bracket_content(&mut self) -> Result<String, CompileError> {

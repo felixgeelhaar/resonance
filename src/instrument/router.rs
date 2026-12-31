@@ -64,6 +64,9 @@ impl InstrumentRouter {
                 InstrumentRef::Plugin(_) => Box::new(BassSynth::new()), // fallback
                 InstrumentRef::Fm => Box::new(super::FmSynth::new()),
                 InstrumentRef::Wavetable(name) => Box::new(super::WavetableSynth::new(name)),
+                InstrumentRef::Acoustic(voice) => {
+                    Box::new(super::AcousticInstrument::new(*voice, seed))
+                }
             };
             router.add_route(*track_id, instrument);
         }
@@ -100,6 +103,9 @@ impl InstrumentRouter {
                     .unwrap_or_else(|| Box::new(BassSynth::new())),
                 InstrumentRef::Fm => Box::new(super::FmSynth::new()),
                 InstrumentRef::Wavetable(name) => Box::new(super::WavetableSynth::new(name)),
+                InstrumentRef::Acoustic(voice) => {
+                    Box::new(super::AcousticInstrument::new(*voice, seed))
+                }
             };
             router.add_route(*track_id, instrument);
         }
